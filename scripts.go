@@ -5,6 +5,8 @@ import "github.com/valkey-io/valkey-go"
 // Every key is explicitly declared and shares one Cluster hash tag. The final
 // four arguments carry the prefix-wide policy; it is initialized atomically,
 // versioned, and checked on every operation, including maintenance and reads.
+//
+//nolint:dupword // Consecutive end tokens close nested Lua blocks.
 const scriptPrelude = `
 local messages = KEYS[1]
 local attempts = KEYS[2]
@@ -196,6 +198,7 @@ redis.call('ZADD', inflight, time + tonumber(ARGV[3]), ARGV[1])
 return 1
 `)
 
+//nolint:dupword // Consecutive end tokens close nested Lua blocks.
 var redriveScript = valkey.NewLuaScript(scriptPrelude + `
 local previous = redis.call('GET', KEYS[13])
 if previous then
@@ -257,6 +260,7 @@ end
 return {string.format('%.6f', cutoff), result}
 `)
 
+//nolint:dupword // Consecutive end tokens close nested Lua blocks.
 var pruneScript = valkey.NewLuaScript(freeingScriptFlags + scriptPrelude + `
 local cutoff = math.min(tonumber(ARGV[1]), now())
 local completed = 0
