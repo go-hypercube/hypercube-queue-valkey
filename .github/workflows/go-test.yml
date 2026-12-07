@@ -12,19 +12,30 @@ jobs:
     name: test
     runs-on: ubuntu-latest
 
+    services:
+      valkey:
+        image: valkey/valkey:9.2
+        ports:
+          - 16380:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: "./go.mod"
-          ache-dependency-path: "./go.mod"
+          cache-dependency-path: "./go.sum"
           cache: true
 
       - name: Download dependencies
         run: go mod download
 
       - name: Run tests with race
-        run: go test -race ./...
+        env:
+          VALKEY_ADDR: 127.0.0.1:16380
+        run: go test -race -count=1 -timeout=5m -v ./...
 
   lint:
     name: lint
@@ -35,7 +46,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: "./go.mod"
-          ache-dependency-path: "./go.mod"
+          cache-dependency-path: "./go.sum"
           cache: true
 
       - name: golangci-lint
