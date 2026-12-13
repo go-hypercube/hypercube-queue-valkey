@@ -4,11 +4,31 @@ permissions:
   contents: read
 
 on:
-  push:
+  workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: go-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  approval:
+    name: Approve CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    # Opening a PR and manually starting a run need no additional approval.
+    # Configure ci-review with a required reviewer in repository settings.
+    environment:
+      name: ${{ github.event_name == 'pull_request' && github.event.action != 'opened' && 'ci-review' || 'ci-auto' }}
+    steps:
+      - name: Release CI jobs
+        run: echo "CI approved for this revision."
+
   test:
+    needs: approval
     name: test
     runs-on: ubuntu-latest
 
@@ -38,6 +58,7 @@ jobs:
         run: go test -race -count=1 -timeout=5m -v ./...
 
   lint:
+    needs: approval
     name: lint
     runs-on: ubuntu-latest
 
@@ -53,3 +74,19 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
+
+  ci:
+    name: CI
+    # A rejected approval or skipped test job must not satisfy merge protection.
+    if: ${{ always() }}
+    needs: [approval, test, lint]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    env:
+      JOB_RESULTS: ${{ toJSON(needs.*.result) }}
+    steps:
+      - name: Require every CI job to pass
+        run: |
+          jq -e 'all(.[]; . == "success")' <<< "$JOB_RESULTS"
