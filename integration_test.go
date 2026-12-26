@@ -36,11 +36,12 @@ func TestLiveQueue(t *testing.T) {
 	first, second := open(), open()
 	t.Run("lifecycle", func(t *testing.T) {
 		q, peer := queues(t, first, second)
-		input := &queue.Message{ID: "id", QueueName: "jobs", Payload: []byte("original"), VisibilityTimeout: time.Minute}
+		input := &queue.Message{ID: "id", QueueName: "jobs", PayloadEncoding: queue.PayloadEncoding(237), Payload: []byte("original"), VisibilityTimeout: time.Minute}
 		require.NoError(t, q.Push(ctx, input))
 		liveBatchError(t, peer.Push(ctx, &queue.Message{ID: "id", QueueName: "other"}), queue.ErrAlreadyExists)
 		input.Payload[0] = 'X'
 		delivery := livePop(t, ctx, peer, "jobs")
+		require.Equal(t, input.PayloadEncoding, delivery.PayloadEncoding)
 		require.Equal(t, []byte("original"), delivery.Payload)
 		require.Equal(t, 1, delivery.Attempt)
 		require.NoError(t, q.ExtendVisibility(ctx, time.Hour, delivery))
@@ -50,6 +51,7 @@ func TestLiveQueue(t *testing.T) {
 		delivery.Delay = 30 * time.Millisecond
 		require.NoError(t, q.Retry(ctx, delivery))
 		delivery = livePop(t, ctx, peer, "jobs")
+		require.Equal(t, input.PayloadEncoding, delivery.PayloadEncoding)
 		require.Equal(t, 2, delivery.Attempt)
 		require.Equal(t, []byte("retried"), delivery.Payload)
 		require.NoError(t, q.DeadLetter(ctx, delivery))
@@ -60,6 +62,7 @@ func TestLiveQueue(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 1, n)
 		delivery = livePop(t, ctx, q, "jobs")
+		require.Equal(t, input.PayloadEncoding, delivery.PayloadEncoding)
 		require.Equal(t, 1, delivery.Attempt)
 		require.NoError(t, peer.Ack(ctx, delivery))
 		stats, err = q.Stats(ctx, "jobs")

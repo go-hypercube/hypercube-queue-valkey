@@ -485,7 +485,7 @@ func TestDeadLetterRedrivePreservesUpdatedOpaqueMessageState(t *testing.T) {
 	f := newTestQueue(t)
 	ctx := context.Background()
 	original := &queue.Message{
-		ID: "dead", QueueName: "jobs", Namespace: "app", JobName: "send",
+		ID: "dead", QueueName: "jobs", Namespace: "app", JobName: "send", PayloadEncoding: queue.PayloadEncoding(237),
 		Payload: []byte("original"), Extra: []byte("original extra"), VisibilityTimeout: time.Minute + 7*time.Nanosecond,
 	}
 	require.NoError(t, f.q.Push(ctx, original))
@@ -1252,6 +1252,7 @@ func requireMessageFields(t *testing.T, expected queue.Message, actual *queue.Me
 	require.Equal(t, expected.QueueName, actual.QueueName)
 	require.Equal(t, expected.Namespace, actual.Namespace)
 	require.Equal(t, expected.JobName, actual.JobName)
+	require.Equal(t, expected.PayloadEncoding, actual.PayloadEncoding)
 	require.Equal(t, expected.Payload, actual.Payload)
 	require.Equal(t, expected.Extra, actual.Extra)
 	require.Equal(t, expected.VisibilityTimeout, actual.VisibilityTimeout)

@@ -90,10 +90,12 @@ type deliveryToken struct {
 // Keep driver state outside the JSON blob. Lua never decodes/re-encodes JSON,
 // which avoids loss of precision in Go durations and preserves opaque bytes.
 type messageData struct {
-	ID                []byte
-	QueueName         []byte
-	Namespace         []byte
-	JobName           []byte
+	ID        []byte
+	QueueName []byte
+	Namespace []byte
+	JobName   []byte
+	// PayloadEncoding is preserved opaquely through every transition.
+	PayloadEncoding   queue.PayloadEncoding
 	Payload           []byte
 	Extra             []byte
 	VisibilityTimeout time.Duration
@@ -423,7 +425,7 @@ func (q *Queue) keys(queueName string) []string {
 func encodeMessage(msg *queue.Message) (string, error) {
 	data, err := json.Marshal(messageData{
 		ID: []byte(msg.ID), QueueName: []byte(msg.QueueName), Namespace: []byte(msg.Namespace),
-		JobName: []byte(msg.JobName), Payload: msg.Payload, Extra: msg.Extra,
+		JobName: []byte(msg.JobName), Payload: msg.Payload, PayloadEncoding: msg.PayloadEncoding, Extra: msg.Extra,
 		VisibilityTimeout: msg.VisibilityTimeout,
 	})
 	return string(data), err
@@ -446,7 +448,7 @@ func (q *Queue) decodeDelivery(row any) (*queue.Message, error) {
 	}
 	return &queue.Message{
 		ID: string(stored.ID), QueueName: string(stored.QueueName), Namespace: string(stored.Namespace),
-		JobName: string(stored.JobName), Payload: stored.Payload, Extra: stored.Extra,
+		JobName: string(stored.JobName), Payload: stored.Payload, PayloadEncoding: stored.PayloadEncoding, Extra: stored.Extra,
 		VisibilityTimeout: stored.VisibilityTimeout, Attempt: int(attempt),
 		DriverData: deliveryToken{scope: q.keyBase, value: token},
 	}, nil
