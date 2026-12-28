@@ -1,4 +1,4 @@
-.PHONY: test race lint fmt
+.PHONY: test race lint fmt ci-check ci-test
 
 # Test the codebase
 test:
@@ -18,3 +18,11 @@ lint:
 fmt:
 	@echo "Formatting using golangci-lint"
 	@golangci-lint fmt ./...
+
+# Check this repository using the dependency revisions declared by its CI.
+ci-check:
+	python3 scripts/ci-local.py --repo .
+
+# Check this repository using the dependency revisions declared by its CI.
+ci-test:
+	python3 scripts/ci-local.py --repo . --full
