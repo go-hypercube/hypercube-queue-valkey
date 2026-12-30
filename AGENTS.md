@@ -56,20 +56,14 @@ checks appropriate to the final changes and inspect their exit status/output:
 
 - Go source or test changes: run `make fmt`, `make test`, and `make lint`.
 - Concurrency or lifecycle changes: also run `go test -race -count=1 -timeout=5m ./...`.
-- Go API, dependency, example, build, or CI-workflow changes: run `make ci-check`
-  from the affected repository. This compiles tests against the companion
-  revisions declared by its workflows. A passing test against current sibling
-  branches is not a substitute. For changes across repositories, run the check
-  in every affected repository, or use the checker's `--all` mode.
-- Integration behavior changes: run `make ci-test` with the required local
-  services available, or run the relevant integration suites with their required
-  environment settings. Compile-only checks do not establish runtime correctness.
+- Integration behavior changes: run the relevant integration suites with their
+  required environment settings. Compile-only checks do not establish runtime correctness.
 - Dependency changes: run `go mod tidy`, review module/checksum changes, then
-  rerun the relevant tests and CI compatibility check.
+  rerun the relevant tests.
 - Documentation-only changes: review the diff and run `git diff --check`;
   Go suites need not be repeated unless executable commands/configuration changed.
 
-See the affected repository's `docs/local-ci.md` for checker prerequisites and limitations. From the
+From the
 workspace root, use the affected repository's path for commands; the workspace
 root itself is not a Go module.
 

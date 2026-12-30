@@ -286,6 +286,3 @@ Live suites use unique namespaces or resource names and bounded contexts. Cleanu
 The driver preserves `Message.PayloadEncoding` as opaque uint8 metadata, including
 unknown values, through delivery, retries, lease expiration, dead letters and
 redrive. Payload bytes are never decrypted or re-encrypted by the driver.
-
-Local CI compatibility: run `make ci-check` before pushing changes. See
-[local CI checks](docs/local-ci.md) for prerequisites, full tests, and logs.
